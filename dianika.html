@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dianika Luxury App</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+      
+      * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+      body { background: #f0f2f5; display: flex; justify-content: center; min-height: 100vh; overflow-x: hidden; }
+      
+      .app {
+        width: 100%; max-width: 420px; min-height: 100vh; position: relative; padding-bottom: 90px;
+        transition: background 0.5s ease;
+      }
+
+      /* BG COLORS */
+      .bg-home { background: #ffffff; }
+      .bg-pesan { background: #e3f2fd; }
+      .bg-riwayat { background: #fce4ec; }
+      .bg-profil { background: #f3e5f5; }
+
+      .page { display: none; padding: 20px; animation: slideUp 0.4s ease-out; }
+      .active { display: block; }
+      @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+      /* --- HOME STYLE --- */
+      .home-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+      .promo-banner {
+        background: linear-gradient(135deg, #a42c78, #ff758c);
+        border-radius: 25px; padding: 25px; color: white; margin-bottom: 25px;
+        position: relative; overflow: hidden; box-shadow: 0 10px 20px rgba(164, 44, 120, 0.2);
+      }
+      .promo-banner h2 { font-size: 22px; z-index: 2; position: relative; }
+      .promo-banner p { font-size: 13px; opacity: 0.9; z-index: 2; position: relative; }
+      .circle-decor { position: absolute; width: 100px; height: 100px; background: rgba(255,255,255,0.1); border-radius: 50%; top: -20px; right: -20px; }
+
+      .cat-container { display: flex; justify-content: space-between; margin-bottom: 25px; }
+      .cat-card { text-align: center; width: 80px; cursor: pointer; transition: 0.3s; }
+      .cat-card:hover { transform: translateY(-5px); }
+      .cat-circle { width: 60px; height: 60px; background: white; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 26px; margin: 0 auto 8px; box-shadow: 0 8px 15px rgba(0,0,0,0.05); }
+
+      /* PRODUCT CARD */
+      .product-card { 
+        background: white; border-radius: 20px; padding: 15px; 
+        box-shadow: 0 5px 15px rgba(0,0,0,0.03); border: 1px solid #f0f0f0; 
+        transition: all 0.2s ease; cursor: pointer;
+      }
+      .product-card:active { transform: scale(0.95); border-color: #ff758c; }
+      .price-tag { color: #a42c78; font-weight: 700; font-size: 16px; margin-top: 5px; }
+
+      /* RIWAYAT CARD */
+      .history-card {
+        background: white; padding: 15px; border-radius: 20px; 
+        display: flex; justify-content: space-between; align-items: center; 
+        margin-bottom: 12px; border-left: 5px solid #a42c78;
+        animation: slideUp 0.3s ease;
+      }
+
+      /* MODAL STYLE */
+      .modal-overlay {
+        display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.6); z-index: 2000; align-items: center; justify-content: center; padding: 20px;
+      }
+      .modal-content {
+        background: white; width: 100%; max-width: 350px; padding: 25px; border-radius: 25px;
+        animation: slideUp 0.3s ease;
+      }
+      .modal-input { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #eee; border-radius: 12px; outline: none; font-size: 14px; }
+
+      /* NAV BAR */
+      .bottom-nav { position: fixed; bottom: 15px; width: 90%; max-width: 380px; background: #1e272e; display: flex; justify-content: space-around; padding: 15px 0; border-radius: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 1000; left: 50%; transform: translateX(-50%); }
+      .nav-item { color: #7f8c8d; text-align: center; font-size: 11px; cursor: pointer; flex: 1; transition: 0.3s; }
+      .nav-item.active-nav { color: #2ecc71; transform: translateY(-5px); }
+      .nav-item div { font-size: 22px; margin-bottom: 2px; }
+
+      #map { height: 180px; border-radius: 20px; margin-bottom: 20px; border: 3px solid white; }
+    </style>
+  </head>
+  <body>
+
+    <div class="app bg-home" id="appShell">
+      
+      <div id="homePage" class="page active">
+        <div class="home-header">
+          <div><p style="color: #888; font-size: 12px;">Selamat Datang,</p><h3>Dianika Member</h3></div>
+          <div style="font-size: 24px;">🔔</div>
+        </div>
+
+        <div class="promo-banner">
+          <div class="circle-decor"></div>
+          <p>Koleksi Terbaru 2026</p>
+          <h2>Diskon Member <br>Hingga 50%</h2>
+        </div>
+
+        <input type="text" id="search" placeholder="Cari fashion impianmu..." style="width:100%; padding:15px; border-radius:15px; border:none; background:#f9f9f9; margin-bottom:25px; outline:none;" onkeyup="doSearch()">
+
+        <div class="cat-container">
+          <div class="cat-card" onclick="filter('Baju')"><div class="cat-circle">👕</div><small>Baju</small></div>
+          <div class="cat-card" onclick="filter('Celana')"><div class="cat-circle">👖</div><small>Celana</small></div>
+          <div class="cat-card" onclick="filter('Sepatu')"><div class="cat-circle">👟</div><small>Sepatu</small></div>
+          <div class="cat-card" onclick="filter('Semua')"><div class="cat-circle">🌈</div><small>Semua</small></div>
+        </div>
+
+        <h4 style="margin-bottom: 15px;">Rekomendasi Untukmu</h4>
+        <div id="productGrid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;"></div>
+      </div>
+
+      <div id="pesanPage" class="page">
+        <h3 style="text-align: center; margin-bottom: 20px;">Layanan Kurir</h3>
+        <div id="map"></div>
+        <div style="background:white; padding:20px; border-radius:20px;">
+          <input type="text" id="orderName" placeholder="Nama Lengkap" class="modal-input">
+          <input type="text" id="pickUp" placeholder="Alamat Jemput" class="modal-input">
+          <input type="text" id="dropOff" placeholder="Alamat Tujuan" class="modal-input">
+          <button onclick="prosesKurir()" style="width:100%; background:#10ac84; color:white; border:none; padding:15px; border-radius:15px; font-weight:bold; cursor:pointer;">PROSES PESANAN</button>
+        </div>
+      </div>
+
+      <div id="riwayatPage" class="page">
+        <h3>Riwayat Transaksi</h3><br>
+        <div id="historyList">
+          <div class="history-card" style="border-left-color: #2ecc71;">
+            <div><b>Saldo OVO</b><br><small>Saldo Awal</small></div>
+            <span style="color: #2ecc71; font-weight: bold;">+ Rp 500.000</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="profilPage" class="page">
+        <h3 style="text-align:center;">Akun Saya</h3>
+        <div style="background: white; border-radius: 30px; padding: 30px 20px; text-align: center; margin-top: 20px;">
+          <div style="width: 80px; height: 80px; background: #eee; border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 30px;">👤</div>
+          <h3>Dianika User</h3>
+          <p style="color: #888; font-size: 13px;">Premium Member</p>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item active-nav" onclick="changePage('home', this, 'bg-home')"><div>🏠</div>Home</div>
+        <div class="nav-item" onclick="changePage('pesan', this, 'bg-pesan')"><div>📍</div>Pesan</div>
+        <div class="nav-item" onclick="changePage('riwayat', this, 'bg-riwayat')"><div>📜</div>Riwayat</div>
+        <div class="nav-item" onclick="changePage('profil', this, 'bg-profil')"><div>👤</div>Profil</div>
+      </div>
+
+    </div>
+
+    <div id="orderModal" class="modal-overlay">
+      <div class="modal-content">
+        <h3 style="margin-bottom:15px; color:#a42c78;">Konfirmasi Pesanan</h3>
+        
+        <div id="selectedProductInfo" style="background:#f9f9f9; padding:12px; border-radius:15px; margin-bottom:20px; display:flex; align-items:center; gap:10px;"></div>
+
+        <input type="text" id="custName" placeholder="Nama Anda" class="modal-input">
+        
+        <select id="custSize" class="modal-input">
+          <option value="">Pilih Ukuran</option>
+          <option value="S">S</option><option value="M">M</option><option value="L">L</option><option value="XL">XL</option>
+        </select>
+
+        <textarea id="custAddress" placeholder="Alamat Pengiriman Lengkap..." class="modal-input" style="height:80px; resize:none;"></textarea>
+        
+        <div style="display:flex; gap:10px;">
+          <button onclick="closeModal()" style="flex:1; padding:12px; border-radius:12px; border:none; background:#eee; font-weight:bold; cursor:pointer;">Batal</button>
+          <button onclick="kirimOrderWA()" style="flex:2; padding:12px; border-radius:12px; border:none; background:#a42c78; color:white; font-weight:bold; cursor:pointer;">Lanjut ke WA</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+      const produkData = [
+        { name: "Luxury Black Shirt", cat: "Baju", price: 185000, icon: "👔" },
+        { name: "Casual Denim XL", cat: "Celana", price: 220000, icon: "👖" },
+        { name: "Modern Sneakers", cat: "Sepatu", price: 350000, icon: "👟" },
+        { name: "White Summer Tee", cat: "Baju", price: 95000, icon: "👕" }
+      ];
+
+      let selectedItem = {};
+      let transactions = []; // Untuk menyimpan riwayat belanja
+
+      function changePage(page, el, bgColor) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(page + 'Page').classList.add('active');
+        document.getElementById('appShell').className = 'app ' + bgColor;
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active-nav'));
+        el.classList.add('active-nav');
+        if(page === 'pesan') setTimeout(() => map.invalidateSize(), 300);
+      }
+
+      function render(arr) {
+        const grid = document.getElementById('productGrid');
+        grid.innerHTML = '';
+        arr.forEach(p => {
+          grid.innerHTML += `
+            <div class="product-card" onclick="openOrderModal('${p.name}', ${p.price}, '${p.icon}')">
+              <div style="font-size:40px; margin-bottom:10px; background:#f8f9fa; padding:20px; border-radius:15px; text-align:center;">${p.icon}</div>
+              <b style="font-size:14px;">${p.name}</b><br>
+              <div class="price-tag">Rp ${p.price.toLocaleString()}</div>
+            </div>`;
+        });
+      }
+
+      function openOrderModal(nama, harga, icon) {
+        selectedItem = { nama, harga, icon };
+        document.getElementById('selectedProductInfo').innerHTML = `
+          <div style="font-size:25px;">${icon}</div>
+          <div><b style="font-size:14px;">${nama}</b><br><small>Rp ${harga.toLocaleString()}</small></div>
+        `;
+        document.getElementById('orderModal').style.display = "flex";
+      }
+
+      function closeModal() {
+        document.getElementById('orderModal').style.display = "none";
+      }
+
+      // FUNGSI UTAMA: KIRIM WA & CATAT RIWAYAT
+      function kirimOrderWA() {
+        const nama = document.getElementById('custName').value;
+        const size = document.getElementById('custSize').value;
+        const alamat = document.getElementById('custAddress').value;
+
+        if(!nama || !size || !alamat) return alert("Lengkapi data pengiriman!");
+
+        // 1. Simpan ke Riwayat
+        tambahKeRiwayat(selectedItem.nama, selectedItem.harga, "Pembelian Produk");
+
+        // 2. Buka WA
+        const pesan = `Halo Dianika Luxury! 👋\n\nSaya mau order:\n*${selectedItem.nama}*\nSize: ${size}\n\n*Data Pengiriman:*\nNama: ${nama}\nAlamat: ${alamat}`;
+        window.open(`https://wa.me/6282275216742?text=${encodeURIComponent(pesan)}`);
+        
+        closeModal();
+        alert("Transaksi dicatat di Riwayat!");
+      }
+
+      function prosesKurir() {
+        const n = document.getElementById('orderName').value;
+        const j = document.getElementById('pickUp').value;
+        const t = document.getElementById('dropOff').value;
+        if(!n || !j || !t) return alert("Lengkapi data kurir!");
+
+        tambahKeRiwayat("Layanan Kurir", 15000, `Dari: ${j}`);
+        alert("Pesanan kurir dicatat!");
+      }
+
+      function tambahKeRiwayat(judul, harga, sub) {
+        const skrg = new Date();
+        const tgl = skrg.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' });
+        
+        const itemRiwayat = { judul, harga, sub, tgl };
+        transactions.unshift(itemRiwayat); // Tambah ke paling atas
+        updateRiwayatUI();
+      }
+
+      function updateRiwayatUI() {
+        const list = document.getElementById('historyList');
+        // Kosongkan dulu kecuali saldo awal (opsional)
+        let html = '';
+        transactions.forEach(t => {
+          html += `
+            <div class="history-card">
+              <div><b>${t.judul}</b><br><small>${t.tgl} • ${t.sub}</small></div>
+              <span style="color: #e74c3c; font-weight: bold;">- Rp ${t.harga.toLocaleString()}</span>
+            </div>
+          `;
+        });
+        list.innerHTML = html + list.innerHTML; // Gabungkan dengan data statis OVO
+      }
+
+      function doSearch() {
+        const q = document.getElementById('search').value.toLowerCase();
+        render(produkData.filter(p => p.name.toLowerCase().includes(q)));
+      }
+
+      function filter(c) {
+        if(c === 'Semua') render(produkData);
+        else render(produkData.filter(p => p.cat === c));
+      }
+
+      var map = L.map('map').setView([-6.20, 106.81], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+      L.marker([-6.20, 106.81]).addTo(map).bindPopup('Lokasi Toko');
+
+      render(produkData);
+    </script>
+  </body>
+</html>
